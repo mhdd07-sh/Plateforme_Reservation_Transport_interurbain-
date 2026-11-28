@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
     
     $middleware->trustProxies(at: env('APP_ENV') === 'local' ? '*' : null);
+    $middleware->web(append: [
+            \App\Http\Middleware\ForcerChangementMotDePasse::class,
+        ]);
     $middleware->alias([
         'role' => \App\Http\Middleware\RoleMiddleware::class,
         'transporteur.valide' => \App\Http\Middleware\TransporteurValide::class,

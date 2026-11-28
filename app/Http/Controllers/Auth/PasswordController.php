@@ -20,10 +20,12 @@ class PasswordController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
+        $request->user()->forceFill([
             'password' => Hash::make($validated['password']),
-        ]);
+            'doit_changer_mot_de_passe' => false,
+        ])->save();
 
         return back()->with('status', 'password-updated');
+        
     }
 }

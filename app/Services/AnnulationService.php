@@ -9,6 +9,7 @@ use App\Models\Trajet;
 use App\Notifications\ReservationAnnulee;
 use App\Services\Paiement\PaiementServiceInterface;
 use Illuminate\Support\Facades\DB;
+use App\Notifications\ReservationPourTransporteur;
 
 /**
  * Annulations avec remboursement (séquence 6.2 du rapport).
@@ -49,7 +50,18 @@ class AnnulationService
             return $remboursee;
         });
 
-        $this->notifier($reservation->refresh(), $remboursee);
+        $reservation->refresh();
+        $this->notifier($reservation, $remboursee);
+        $this->notifierTransporteur($reservation);
+    }
+
+    /** Prévient le transporteur qu'un voyageur a annulé (places de nouveau disponibles). */
+    private function notifierTransporteur(Reservation $reservation): void
+    {
+        rescue(function () use ($reservation) {
+            $reservation->loadMissing('trajet.transporteur.user');
+            $reservation->trajet->transporteur->user->notify(new ReservationPourTransporteur($reservation, 'annulee'));
+        }, report: true);
     }
 
     /**

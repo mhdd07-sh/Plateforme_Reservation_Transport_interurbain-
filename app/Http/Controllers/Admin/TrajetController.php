@@ -13,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use App\Exceptions\AnnulationImpossibleException;
 use App\Services\AnnulationService;
+use App\Notifications\TrajetAnnuleParAdmin;
 
 
 class TrajetController extends Controller
@@ -124,6 +125,14 @@ class TrajetController extends Controller
         } catch (AnnulationImpossibleException $e) {
             return back()->with('erreur', $e->getMessage());
         }
+
+            // Le transporteur est prévenu : l'annulation vient de l'administration.
+        rescue(function () use ($trajet, $bilan, $donnees) {
+            $trajet->loadMissing('transporteur.user');
+            $trajet->transporteur->user->notify(
+                new TrajetAnnuleParAdmin($trajet, $bilan['remboursees'], $bilan['liberees'], $donnees['motif'] ?? null)
+            );
+        }, report: true);
 
         JournalAdmin::enregistrer(
             'trajet_annule',

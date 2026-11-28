@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use App\Notifications\ReservationPourTransporteur;
 
 class PaiementController extends Controller
 {
@@ -93,6 +94,12 @@ class PaiementController extends Controller
 
         // Billet confirmé par e-mail (un échec d'envoi n'annule pas le paiement).
         rescue(fn () => $reservation->user->notify(new ReservationConfirmee($reservation->fresh())), report: true);
+        
+        // Le transporteur est prévenu de la nouvelle réservation.
+        rescue(function () use ($reservation) {
+            $reservation = $reservation->fresh(['trajet.transporteur.user']);
+            $reservation->trajet->transporteur->user->notify(new ReservationPourTransporteur($reservation, 'confirmee'));
+        }, report: true);
 
         return redirect()
             ->route('voyageur.reservations.show', $reservation)
