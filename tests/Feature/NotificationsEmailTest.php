@@ -16,6 +16,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreeDonneesTransport;
 use Tests\TestCase;
+use App\Notifications\ReservationPourTransporteur;
+use App\Notifications\TrajetAnnuleParAdmin;
 
 class NotificationsEmailTest extends TestCase
 {
@@ -132,5 +134,65 @@ class NotificationsEmailTest extends TestCase
         $this->actingAs($voyageur)->post(route('voyageur.reservations.annuler', $reservation));
 
         $this->assertSame(Reservation::STATUT_ANNULEE, $reservation->fresh()->statut);
+    }
+
+        public function test_le_transporteur_est_prevenu_d_une_reservation_confirmee(): void
+    {
+        Notification::fake();
+
+        $voyageur = User::factory()->voyageur()->create();
+        $trajet = $this->creerTrajetPublie();
+        $reservation = app(ReservationService::class)->reserver($voyageur, $trajet, [$trajet->siegesLibres()->first()->id]);
+
+        $this->actingAs($voyageur)->post(route('voyageur.paiement.store', $reservation), [
+            'moyen' => 'wave', 'numero' => '77 123 45 67', 'accepte_cgv' => '1',
+        ]);
+        $this->actingAs($voyageur)->post(route('voyageur.paiement.confirmer', Paiement::first()), ['code' => '123456']);
+
+        Notification::assertSentTo(
+            $trajet->transporteur->user,
+            ReservationPourTransporteur::class,
+            fn ($n) => $n->evenement === 'confirmee'
+        );
+    }
+
+    public function test_le_transporteur_est_prevenu_quand_un_voyageur_annule(): void
+    {
+        $voyageur = User::factory()->voyageur()->create();
+        $trajet = $this->creerTrajetPublie();
+        $reservation = $this->reservationPayee($voyageur, $trajet);
+
+        Notification::fake();
+
+        $this->actingAs($voyageur)->post(route('voyageur.reservations.annuler', $reservation));
+
+        Notification::assertSentTo(
+            $trajet->transporteur->user,
+            ReservationPourTransporteur::class,
+            fn ($n) => $n->evenement === 'annulee'
+        );
+    }
+
+    public function test_l_annulation_par_l_admin_previent_le_transporteur_mais_pas_celle_du_transporteur(): void
+    {
+        $trajet = $this->creerTrajetPublie();
+        $this->reservationPayee(User::factory()->voyageur()->create(), $trajet);
+        $proprietaire = $trajet->transporteur->user;
+
+        Notification::fake();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.trajets.annuler', $trajet), ['motif' => 'Incident', 'confirmation' => '1']);
+
+        Notification::assertSentTo($proprietaire, TrajetAnnuleParAdmin::class, fn ($n) => $n->remboursees === 1);
+
+        // Cas inverse : le transporteur annule lui-même, il n'est pas notifié par l'admin.
+        $autre = $this->creerTrajetPublie();
+        Notification::fake();
+
+        $this->actingAs($autre->transporteur->user)
+            ->post(route('transporteur.trajets.annuler', $autre), ['confirmation' => '1']);
+
+        Notification::assertNotSentTo($autre->transporteur->user, TrajetAnnuleParAdmin::class);
     }
 }
