@@ -11,6 +11,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\CreeDonneesTransport;
 use Tests\TestCase;
+use App\Notifications\CompteTransporteurCree;
+use Illuminate\Support\Facades\Notification;
 
 class EspaceAdminTest extends TestCase
 {
@@ -240,5 +242,57 @@ class EspaceAdminTest extends TestCase
                 'password' => 'MotDePasse2026!',
             ])
             ->assertSessionHasErrors('telephone');
+    }
+
+        public function test_l_admin_envoie_les_identifiants_au_transporteur_cree(): void
+    {
+        Notification::fake();
+
+        $this->actingAs($this->admin)->post(route('admin.transporteurs.store'), [
+            'type' => 'compagnie',
+            'nom_responsable' => 'Amadou Fall',
+            'nom_compagnie' => 'Baol Express',
+            'email' => 'direction@baolexpress.sn',
+            'telephone' => '77 450 11 90',
+            'numero_agrement' => 'AGR-100492',
+            'password' => 'MotDePasse2026!',
+            'valider_immediatement' => '1',
+        ]);
+
+        $user = User::where('email', 'direction@baolexpress.sn')->first();
+
+        $this->assertTrue($user->doit_changer_mot_de_passe);
+        Notification::assertSentTo($user, CompteTransporteurCree::class, fn ($n) => $n->motDePasse === 'MotDePasse2026!');
+    }
+
+    public function test_un_compte_avec_mot_de_passe_provisoire_est_renvoye_vers_le_profil(): void
+    {
+        $user = User::factory()->transporteur()->create();
+        $user->doit_changer_mot_de_passe = true;
+        $user->save();
+        Transporteur::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->get(route('transporteur.dashboard'))->assertRedirect(route('profile.edit'));
+        $this->actingAs($user)->get(route('profile.edit'))->assertOk();
+    }
+
+    public function test_changer_le_mot_de_passe_leve_l_obligation(): void
+    {
+        $user = User::factory()->transporteur()->create();
+        $user->doit_changer_mot_de_passe = true;
+        $user->save();
+        Transporteur::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->put(route('password.update'), [
+                'current_password' => 'password',
+                'password' => 'NouveauMotDePasse1',
+                'password_confirmation' => 'NouveauMotDePasse1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse($user->fresh()->doit_changer_mot_de_passe);
+        $this->actingAs($user->fresh())->get(route('transporteur.dashboard'))->assertOk();
     }
 }

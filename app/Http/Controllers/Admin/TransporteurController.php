@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use App\Notifications\CompteTransporteurCree;
 
 class TransporteurController extends Controller
 {
@@ -99,6 +100,7 @@ class TransporteurController extends Controller
 
             $user->role = User::ROLE_TRANSPORTEUR;
             $user->email_verified_at = now(); // créé par l'administrateur : adresse considérée comme vérifiée
+            $user->doit_changer_mot_de_passe = true; // mot de passe provisoire : à changer à la première connexion
             $user->save();
 
             return Transporteur::create([
@@ -116,10 +118,13 @@ class TransporteurController extends Controller
 
         JournalAdmin::enregistrer('transporteur_cree', 'Compte transporteur créé : ' . $transporteur->nomAffiche(), $transporteur);
 
-        // Le mot de passe initial n'est affiché qu'une fois, sur la page suivante.
+        // Identifiants envoyés par e-mail au transporteur (un échec d'envoi est journalisé, pas bloquant :
+        // le mot de passe reste affiché une fois à l'administrateur sur la page suivante).
+        rescue(fn () => $transporteur->user->notify(new CompteTransporteurCree($transporteur, $donnees['password'])), report: true);
+
         return redirect()
             ->route('admin.transporteurs.show', $transporteur)
-            ->with('succes', 'Compte transporteur créé.')
+            ->with('succes', 'Compte transporteur créé : les identifiants ont été envoyés par e-mail.')
             ->with('mot_de_passe_initial', $donnees['password']);
     }
 
