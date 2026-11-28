@@ -6,12 +6,14 @@ use App\Exceptions\AnnulationImpossibleException;
 use App\Models\Paiement;
 use App\Models\Reservation;
 use App\Models\Trajet;
+use App\Notifications\ReservationAnnulee;
 use App\Services\Paiement\PaiementServiceInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Annulations avec remboursement (séquence 6.2 du rapport).
  * Tout se fait dans une transaction : si un remboursement échoue, rien n'est annulé.
+ * Les e-mails ne partent qu'après la validation de la transaction.
  */
 class AnnulationService
 {
@@ -27,23 +29,27 @@ class AnnulationService
      */
     public function annulerReservation(Reservation $reservation): void
     {
-        DB::transaction(function () use ($reservation) {
+        $remboursee = DB::transaction(function () use ($reservation) {
             // Verrou : empêche deux annulations simultanées de la même réservation (double remboursement).
-            $reservation = Reservation::with('trajet')->lockForUpdate()->findOrFail($reservation->id);
+            $verrouillee = Reservation::with('trajet')->lockForUpdate()->findOrFail($reservation->id);
 
-            if ($reservation->statut !== Reservation::STATUT_CONFIRMEE) {
+            if ($verrouillee->statut !== Reservation::STATUT_CONFIRMEE) {
                 throw new AnnulationImpossibleException('Seule une réservation confirmée peut être annulée.');
             }
 
-            if (! $reservation->peutEtreAnnulee()) {
+            if (! $verrouillee->peutEtreAnnulee()) {
                 throw new AnnulationImpossibleException(
                     "L'annulation n'est plus possible : le départ est dans moins de " . Reservation::DELAI_ANNULATION_HEURES . ' heures.'
                 );
             }
 
-            $this->rembourser($reservation);
-            $reservation->annuler('Annulation à la demande du voyageur');
+            $remboursee = $this->rembourser($verrouillee);
+            $verrouillee->annuler('Annulation à la demande du voyageur');
+
+            return $remboursee;
         });
+
+        $this->notifier($reservation->refresh(), $remboursee);
     }
 
     /**
@@ -56,7 +62,7 @@ class AnnulationService
      */
     public function annulerTrajet(Trajet $trajet, ?string $motif = null): array
     {
-        return DB::transaction(function () use ($trajet, $motif) {
+        $resultat = DB::transaction(function () use ($trajet, $motif) {
             $trajet = Trajet::lockForUpdate()->findOrFail($trajet->id);
 
             if ($trajet->statut !== Trajet::STATUT_PUBLIE) {
@@ -69,6 +75,7 @@ class AnnulationService
 
             $raison = $motif ?: 'Trajet annulé par le transporteur';
             $bilan = ['remboursees' => 0, 'liberees' => 0];
+            $aNotifier = [];
 
             $reservations = $trajet->reservations()
                 ->whereIn('statut', [Reservation::STATUT_EN_ATTENTE, Reservation::STATUT_CONFIRMEE])
@@ -76,14 +83,17 @@ class AnnulationService
                 ->get();
 
             foreach ($reservations as $reservation) {
+                $remboursee = false;
+
                 if ($reservation->statut === Reservation::STATUT_CONFIRMEE) {
-                    $this->rembourser($reservation);
+                    $remboursee = $this->rembourser($reservation);
                     $bilan['remboursees']++;
                 } else {
                     $bilan['liberees']++;
                 }
 
                 $reservation->annuler($raison);
+                $aNotifier[] = [$reservation, $remboursee];
             }
 
             $trajet->update([
@@ -91,12 +101,22 @@ class AnnulationService
                 'motif_annulation' => $motif,
             ]);
 
-            return $bilan;
+            return ['bilan' => $bilan, 'a_notifier' => $aNotifier];
         });
+
+        foreach ($resultat['a_notifier'] as [$reservation, $remboursee]) {
+            $this->notifier($reservation, $remboursee);
+        }
+
+        return $resultat['bilan'];
     }
 
-    /** Rembourse le dernier paiement réussi de la réservation (s'il existe). */
-    private function rembourser(Reservation $reservation): void
+    /**
+     * Rembourse le dernier paiement réussi de la réservation (s'il existe).
+     *
+     * @return bool true si un remboursement a été effectué
+     */
+    private function rembourser(Reservation $reservation): bool
     {
         $paiement = $reservation->paiements()
             ->where('statut_paiement', Paiement::STATUT_REUSSI)
@@ -104,7 +124,7 @@ class AnnulationService
             ->first();
 
         if (! $paiement) {
-            return;
+            return false;
         }
 
         $resultat = $this->paiements->rembourser($paiement);
@@ -112,5 +132,16 @@ class AnnulationService
         if (! $resultat->succes) {
             throw new AnnulationImpossibleException('Le remboursement a échoué : ' . $resultat->message);
         }
+
+        return true;
+    }
+
+    /** Un échec d'envoi d'e-mail ne doit jamais faire échouer l'annulation : il est seulement journalisé. */
+    private function notifier(Reservation $reservation, bool $remboursee): void
+    {
+        rescue(
+            fn () => $reservation->user->notify(new ReservationAnnulee($reservation, $remboursee)),
+            report: true
+        );
     }
 }

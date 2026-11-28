@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Notifications\StatutTransporteurChange;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTransporteurRequest;
 use App\Models\JournalAdmin;
@@ -170,19 +171,19 @@ class TransporteurController extends Controller
         ]);
     }
 
-    public function valider(Transporteur $transporteur): RedirectResponse
+        public function valider(Transporteur $transporteur): RedirectResponse
     {
-        return $this->changer($transporteur, [Transporteur::STATUT_EN_ATTENTE], Transporteur::STATUT_VALIDE, 'transporteur_valide', 'Transporteur validé');
+        return $this->changer($transporteur, [Transporteur::STATUT_EN_ATTENTE], Transporteur::STATUT_VALIDE, 'transporteur_valide', 'Transporteur validé', 'valide');
     }
 
     public function refuser(Transporteur $transporteur): RedirectResponse
     {
-        return $this->changer($transporteur, [Transporteur::STATUT_EN_ATTENTE], Transporteur::STATUT_REFUSE, 'transporteur_refuse', 'Demande refusée');
+        return $this->changer($transporteur, [Transporteur::STATUT_EN_ATTENTE], Transporteur::STATUT_REFUSE, 'transporteur_refuse', 'Demande refusée', 'refuse');
     }
 
     public function suspendre(Transporteur $transporteur): RedirectResponse
     {
-        return $this->changer($transporteur, [Transporteur::STATUT_VALIDE], Transporteur::STATUT_SUSPENDU, 'transporteur_suspendu', 'Transporteur suspendu');
+        return $this->changer($transporteur, [Transporteur::STATUT_VALIDE], Transporteur::STATUT_SUSPENDU, 'transporteur_suspendu', 'Transporteur suspendu', 'suspendu');
     }
 
     public function reactiver(Transporteur $transporteur): RedirectResponse
@@ -192,17 +193,18 @@ class TransporteurController extends Controller
             [Transporteur::STATUT_SUSPENDU, Transporteur::STATUT_REFUSE],
             Transporteur::STATUT_VALIDE,
             'transporteur_reactive',
-            'Transporteur réactivé'
+            'Transporteur réactivé',
+            'reactive'
         );
     }
 
     /**
-     * Change le statut si la transition est permise, et l'inscrit au journal.
+     * Change le statut si la transition est permise, l'inscrit au journal et prévient le transporteur par e-mail.
      * Un transporteur suspendu disparaît de la recherche ; ses réservations déjà payées restent valides.
      *
      * @param string[] $depuis
      */
-    private function changer(Transporteur $transporteur, array $depuis, string $vers, string $action, string $message): RedirectResponse
+    private function changer(Transporteur $transporteur, array $depuis, string $vers, string $action, string $message, string $evenement): RedirectResponse
     {
         if (! in_array($transporteur->statut, $depuis, true)) {
             return back()->with('erreur', "Cette action n'est pas possible pour un transporteur « {$transporteur->libelleStatut()} ».");
@@ -212,6 +214,8 @@ class TransporteurController extends Controller
         $transporteur->load('user');
 
         JournalAdmin::enregistrer($action, $message . ' : ' . $transporteur->nomAffiche(), $transporteur);
+
+        rescue(fn () => $transporteur->user->notify(new StatutTransporteurChange($transporteur, $evenement)), report: true);
 
         return back()->with('succes', $message . '.');
     }

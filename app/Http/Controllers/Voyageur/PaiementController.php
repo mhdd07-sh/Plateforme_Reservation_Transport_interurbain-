@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Voyageur;
 
+use App\Notifications\ReservationConfirmee;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Voyageur\PaiementRequest;
 use App\Models\Paiement;
@@ -89,6 +90,9 @@ class PaiementController extends Controller
             $reservation->update(['operateur_paiement' => $paiement->moyen_paiement]);
             $reservation->confirmer();
         });
+
+        // Billet confirmé par e-mail (un échec d'envoi n'annule pas le paiement).
+        rescue(fn () => $reservation->user->notify(new ReservationConfirmee($reservation->fresh())), report: true);
 
         return redirect()
             ->route('voyageur.reservations.show', $reservation)
