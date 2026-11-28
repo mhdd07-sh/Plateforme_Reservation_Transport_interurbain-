@@ -18,7 +18,8 @@
                     <div>
                         <h2 class="font-headline-sm text-headline-sm">Mot de passe initial</h2>
                         <p class="font-body-md text-body-md text-on-surface-variant">
-                            Communiquez-le au transporteur : il <strong>ne sera plus affiché</strong> après cette page.
+                            Un e-mail contenant ces identifiants a été envoyé au transporteur, qui devra changer son mot de passe
+                            dès sa première connexion. Il n'est affiché ici <strong>qu'une seule fois</strong>, au cas où l'e-mail n'arriverait pas.
                         </p>
                         <code class="mt-2 inline-block rounded-md bg-surface-container-lowest px-3 py-2 font-label-lg text-label-lg">{{ session('mot_de_passe_initial') }}</code>
                     </div>
