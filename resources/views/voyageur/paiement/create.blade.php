@@ -123,12 +123,25 @@
                 </div>
 
                 <div class="rounded-xl bg-primary-container p-4 text-on-primary">
-                    <div class="font-label-sm text-label-sm uppercase text-on-primary-container">Place(s) réservée(s)</div>
-                    <div class="font-headline-md text-headline-md">Siège(s) n° {{ $numeros }}</div>
+                    <div class="font-label-sm text-label-sm uppercase text-on-primary-container">
+                        {{ $reservation->estVehiculeEntier() ? 'Véhicule entier' : 'Place(s) réservée(s)' }}
+                    </div>
+                    <div class="font-headline-md text-headline-md">
+                        {{ $reservation->estVehiculeEntier() ? $reservation->entreprise . ' · ' . $reservation->nombre_passagers . ' passager(s)' : 'Siège(s) n° ' . $numeros }}
+                    </div>
                 </div>
 
                 <dl class="space-y-2 font-body-md text-body-md">
-                    <div class="flex justify-between"><dt class="text-on-surface-variant">Tarif ({{ $reservation->nombre_places }} × {{ number_format($trajet->prix_unitaire, 0, ',', ' ') }})</dt><dd>{{ number_format($reservation->montant_total, 0, ',', ' ') }} FCFA</dd></div>
+                    <div class="flex justify-between">
+                        <dt class="text-on-surface-variant">
+                            @if ($reservation->estVehiculeEntier())
+                                Véhicule entier ({{ $reservation->nombre_places }} places)
+                            @else
+                                Tarif ({{ $reservation->nombre_places }} × {{ number_format($trajet->prix_unitaire, 0, ',', ' ') }})
+                            @endif
+                        </dt>
+                        <dd>{{ number_format($reservation->montant_total, 0, ',', ' ') }} FCFA</dd>
+                    </div>
                     <div class="flex justify-between"><dt class="text-on-surface-variant">Frais de service</dt><dd>0 FCFA</dd></div>
                 </dl>
 

@@ -5,6 +5,8 @@
     $selectionnable = $user?->estVoyageur() && Route::has('voyageur.reservations.store') && $libres > 0;
     $numeros = $vehicule->sieges->pluck('numero', 'id');
     $compagnie = $trajet->transporteur->nom_compagnie ?? 'Transporteur';
+    $prixVehicule = $trajet->prixVehiculeEntier();
+    $economieVehicule = max(0, $trajet->prix_unitaire * $vehicule->capacite - $prixVehicule);
 @endphp
 
 <x-app-layout>
@@ -65,6 +67,44 @@
                 </div>
             </div>
         </section>
+
+        {{-- Réservation du véhicule entier (voyage de groupe ou d'entreprise) --}}
+            @if ($trajet->vehicule_entier_autorise)
+                <section class="rounded-xl border border-secondary-container/60 bg-secondary-fixed/30 p-6 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container">
+                                <x-ui.icon>groups</x-ui.icon>
+                            </span>
+                            <div>
+                                <h2 class="font-headline-sm text-headline-sm">Réservez tout le véhicule</h2>
+                                <p class="font-body-md text-body-md text-on-surface-variant">
+                                    Séminaire, mission, événement : le véhicule ({{ $vehicule->capacite }} places) vous est réservé en exclusivité
+                                    pour <strong>{{ number_format($prixVehicule, 0, ',', ' ') }} FCFA</strong>, réglés en une seule fois.
+                                    @if ($economieVehicule > 0)
+                                        Vous économisez {{ number_format($economieVehicule, 0, ',', ' ') }} FCFA par rapport aux places à l'unité.
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div x-show="occupes.length === 0">
+                                @if (! $user)
+                                    <x-ui.button :href="route('login')" variant="light">Se connecter pour réserver</x-ui.button>
+                                @elseif ($user->estVoyageur())
+                                    <x-ui.button :href="route('voyageur.vehicule-entier.create', $trajet)">
+                                        <x-ui.icon>groups</x-ui.icon> Réserver le véhicule entier
+                                    </x-ui.button>
+                                @endif
+                            </div>
+                            <p x-show="occupes.length > 0" x-cloak class="max-w-xs font-body-sm text-body-sm text-on-surface-variant">
+                                Indisponible : des places sont déjà réservées sur ce trajet.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+            @endif
 
         <form method="POST"
               action="{{ $selectionnable ? route('voyageur.reservations.store', $trajet) : '#' }}"

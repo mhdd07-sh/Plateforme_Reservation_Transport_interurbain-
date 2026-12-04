@@ -49,6 +49,27 @@
             :value="old('prix_unitaire', $trajet->prix_unitaire)" placeholder="5000" required />
         <x-input-error :messages="$errors->get('prix_unitaire')" class="mt-2" />
     </div>
+
+        <div>
+        <x-input-label for="prix_vehicule_entier" value="Prix du véhicule entier (FCFA), facultatif" />
+        <x-text-input id="prix_vehicule_entier" name="prix_vehicule_entier" type="number" min="100" step="500" class="mt-1"
+            :value="old('prix_vehicule_entier', $trajet->prix_vehicule_entier)" placeholder="Vide : prix par place × capacité" />
+        <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+            Tarif forfaitaire pour une entreprise ou un groupe qui réserve tout le véhicule.
+        </p>
+        <x-input-error :messages="$errors->get('prix_vehicule_entier')" class="mt-2" />
+    </div>
+
+    <div class="flex items-start gap-3 sm:pt-8">
+        <input type="hidden" name="vehicule_entier_autorise" value="0">
+        <input id="vehicule_entier_autorise" type="checkbox" name="vehicule_entier_autorise" value="1"
+               @checked(old('vehicule_entier_autorise', $trajet->vehicule_entier_autorise ?? true))
+               class="mt-1 rounded border-[#D1D5DB] text-primary-container focus:ring-primary-container/30">
+        <label for="vehicule_entier_autorise" class="font-body-md text-body-md">
+            Autoriser la réservation du véhicule entier
+            <span class="block font-body-sm text-body-sm text-on-surface-variant">Pour les entreprises et les groupes.</span>
+        </label>
+    </div>
 </div>
 
 <datalist id="villes">

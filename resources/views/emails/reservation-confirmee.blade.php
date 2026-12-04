@@ -9,7 +9,12 @@ Votre paiement a bien été reçu : votre réservation **{{ $reservation->refere
 **Trajet :** {{ $trajet->ville_depart }} → {{ $trajet->ville_arrivee }}<br>
 **Départ :** {{ $trajet->date_depart->translatedFormat('l d F Y') }} à {{ substr($trajet->heure_depart, 0, 5) }}<br>
 **Transporteur :** {{ $compagnie }}<br>
+@if ($reservation->vehicule_entier)
+**Réservation :** véhicule entier ({{ $reservation->nombre_places }} places)<br>
+**Entreprise :** {{ $reservation->entreprise }} · {{ $reservation->nombre_passagers }} passager(s)<br>
+@else
 **Siège(s) :** {{ $sieges }}<br>
+@endif
 **Montant réglé :** {{ number_format($reservation->montant_total, 0, ',', ' ') }} FCFA ({{ $moyen }})
 </x-mail::panel>
 
@@ -19,7 +24,7 @@ Voir mon billet
 
 Présentez-vous 30 minutes avant le départ avec une pièce d'identité valide et le QR code de votre billet.
 
-L'annulation est possible jusqu'à {{ \App\Models\Reservation::DELAI_ANNULATION_HEURES }} heures avant le départ, avec remboursement intégral.
+L'annulation est possible jusqu'à {{ $reservation->delaiAnnulationHeures() }} heures avant le départ, avec remboursement intégral.
 
 Cordialement,<br>
 L'équipe {{ config('app.name') }}

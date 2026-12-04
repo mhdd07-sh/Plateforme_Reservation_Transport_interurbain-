@@ -49,6 +49,6 @@ class ReservationPolicy
 
         return $reservation->peutEtreAnnulee()
             ? Response::allow()
-            : Response::deny("L'annulation n'est plus possible : le départ est dans moins de " . Reservation::DELAI_ANNULATION_HEURES . ' heures.');
+            : Response::deny("L'annulation n'est plus possible : le départ est dans moins de " . $reservation->delaiAnnulationHeures() . ' heures.');
     }
 }

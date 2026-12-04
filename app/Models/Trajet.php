@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -20,7 +21,7 @@ class Trajet extends Model
     public const STATUT_ANNULE = 'annule';
     public const STATUT_TERMINE = 'termine';
 
-    protected $fillable = [
+        protected $fillable = [
         'transporteur_id',
         'vehicule_id',
         'ville_depart',
@@ -28,6 +29,8 @@ class Trajet extends Model
         'date_depart',
         'heure_depart',
         'prix_unitaire',
+        'vehicule_entier_autorise',
+        'prix_vehicule_entier',
         'statut',
         'motif_annulation',
     ];
@@ -35,6 +38,8 @@ class Trajet extends Model
     protected $casts = [
         'date_depart' => 'date',
         'prix_unitaire' => 'integer',
+        'vehicule_entier_autorise' => 'boolean',
+        'prix_vehicule_entier' => 'integer',
     ];
 
     // --- Relations -------------------------------------------------------
@@ -207,5 +212,63 @@ class Trajet extends Model
             '(select count(*) from reservation_siege where reservation_siege.trajet_id = trajets.id)'
             . ' >= (select capacite from vehicules where vehicules.id = trajets.vehicule_id)'
         );
+    }
+
+        // --- Véhicule entier (voyage de groupe ou d'entreprise) -----------------
+
+    /** Prix du véhicule entier : tarif forfaitaire du transporteur, sinon prix par place × capacité. */
+    public function prixVehiculeEntier(): int
+    {
+        return $this->prix_vehicule_entier ?: $this->prix_unitaire * $this->vehicule->capacite;
+    }
+
+    /** Une réservation de véhicule entier confirmée, ou en attente de paiement et non expirée. */
+    public function aReservationVehiculeEntierActive(): bool
+    {
+        return $this->reservations()
+            ->where('vehicule_entier', true)
+            ->where(function ($q) {
+                $q->where('statut', Reservation::STATUT_CONFIRMEE)
+                    ->orWhere(function ($q2) {
+                        $q2->where('statut', Reservation::STATUT_EN_ATTENTE)->where('expire_at', '>', now());
+                    });
+            })
+            ->exists();
+    }
+
+    /** Le véhicule entier peut-il encore être réservé ? (autorisé, trajet ouvert, aucune place prise) */
+    public function vehiculeEntierDisponible(): bool
+    {
+        return (bool) $this->vehicule_entier_autorise
+            && $this->estReservable()
+            && $this->idsSiegesOccupes() === [];
+    }
+
+    /**
+     * Identifiants des sièges réellement occupés : réservations confirmées, ou retenues en attente
+     * dont le délai n'est pas dépassé. Si le véhicule entier est réservé, TOUS les sièges sont occupés
+     * (même si le véhicule a reçu des sièges supplémentaires depuis).
+     *
+     * @return int[]
+     */
+    public function idsSiegesOccupes(): array
+    {
+        if ($this->aReservationVehiculeEntierActive()) {
+            return Siege::where('vehicule_id', $this->vehicule_id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        }
+
+        return DB::table('reservation_siege')
+            ->join('reservations', 'reservations.id', '=', 'reservation_siege.reservation_id')
+            ->where('reservation_siege.trajet_id', $this->id)
+            ->where(function ($q) {
+                $q->where('reservations.statut', Reservation::STATUT_CONFIRMEE)
+                    ->orWhere(function ($q2) {
+                        $q2->where('reservations.statut', Reservation::STATUT_EN_ATTENTE)
+                            ->where('reservations.expire_at', '>', now());
+                    });
+            })
+            ->pluck('reservation_siege.siege_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 }

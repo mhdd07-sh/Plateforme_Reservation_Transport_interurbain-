@@ -2,6 +2,8 @@
     $t = $reservation->trajet;
     $user = $reservation->user;
     $numeros = $reservation->sieges->pluck('numero')->sort()->implode(', ');
+    $vehiculeEntier = $reservation->estVehiculeEntier();
+    $siegesLibelle = $vehiculeEntier ? 'Véhicule entier (' . $reservation->nombre_places . ' sièges)' : $numeros;
     $moyen = \App\Models\Paiement::libelleMoyen($reservation->operateur_paiement);
     $messageWa = config('app.name') . " : mon billet {$t->ville_depart} → {$t->ville_arrivee}, le "
         . $t->date_depart->format('d/m/Y') . ' à ' . substr($t->heure_depart, 0, 5)
@@ -27,7 +29,11 @@
                     <dl class="grid grid-cols-1 gap-4 font-body-md text-body-md sm:grid-cols-2">
                         <div><dt class="text-on-surface-variant">Départ</dt><dd class="font-label-lg text-label-lg">{{ $t->date_depart->translatedFormat('l d F Y') }} à {{ substr($t->heure_depart, 0, 5) }}</dd></div>
                         <div><dt class="text-on-surface-variant">Transporteur</dt><dd class="font-label-lg text-label-lg">{{ $t->transporteur->nom_compagnie ?? 'Transporteur' }}</dd></div>
-                        <div><dt class="text-on-surface-variant">Siège(s)</dt><dd class="font-label-lg text-label-lg">{{ $numeros }}</dd></div>
+                        <div><dt class="text-on-surface-variant">{{ $vehiculeEntier ? 'Réservation' : 'Siège(s)' }}</dt><dd class="font-label-lg text-label-lg">{{ $siegesLibelle }}</dd></div>
+                        @if ($vehiculeEntier)
+                            <div><dt class="text-on-surface-variant">Entreprise</dt><dd class="font-label-lg text-label-lg">{{ $reservation->entreprise }}</dd></div>
+                            <div><dt class="text-on-surface-variant">Passagers</dt><dd class="font-label-lg text-label-lg">{{ $reservation->nombre_passagers }}</dd></div>
+                        @endif
                         <div><dt class="text-on-surface-variant">Montant à payer</dt><dd class="font-headline-sm text-headline-sm text-primary-container">{{ number_format($reservation->montant_total, 0, ',', ' ') }} FCFA</dd></div>
                     </dl>
                 </section>
@@ -40,7 +46,7 @@
                            init() { this.maj(); setInterval(() => this.maj(), 1000); }
                        }">
                     <div>
-                        <div class="font-body-md text-body-md text-on-surface-variant">Vos sièges sont retenus encore</div>
+                        <div class="font-body-md text-body-md text-on-surface-variant">{{ $vehiculeEntier ? 'Le véhicule vous est réservé encore' : 'Vos sièges sont retenus encore' }}</div>
                         <div class="font-display-hero-mobile text-display-hero-mobile" x-bind:class="reste < 60 ? 'text-error' : ''"
                              x-text="Math.floor(reste / 60) + ':' + String(reste % 60).padStart(2, '0')"></div>
                         <p class="mt-1 font-body-sm text-body-sm text-error" x-show="reste === 0">Délai dépassé : rechargez la page, les sièges seront libérés.</p>
@@ -68,7 +74,9 @@
                 </div>
                 <div>
                     <h1 class="font-headline-md text-headline-md">Réservation confirmée ! Votre billet électronique est prêt.</h1>
-                    <p class="font-body-md text-body-md text-on-surface-variant">Présentez ce QR code à l'embarquement.</p>
+                    <p class="font-body-md text-body-md text-on-surface-variant">
+                        {{ $vehiculeEntier ? 'Ce billet couvre tout le véhicule : un seul QR code pour votre groupe.' : "Présentez ce QR code à l'embarquement." }}
+                    </p>
                 </div>
             </section>
 
@@ -78,7 +86,9 @@
                         <x-ui.icon>directions_bus</x-ui.icon>
                         <div>
                             <div class="font-headline-sm text-headline-sm">{{ config('app.name') }} · E-billet officiel</div>
-                            <div class="font-label-sm text-label-sm uppercase text-on-primary-container">Titre de transport interurbain</div>
+                            <div class="font-label-sm text-label-sm uppercase text-on-primary-container">
+                                {{ $vehiculeEntier ? 'Véhicule entier · Voyage de groupe' : 'Titre de transport interurbain' }}
+                            </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-3">
@@ -118,11 +128,20 @@
                             <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Véhicule</dt><dd class="font-label-lg text-label-lg">{{ ucfirst($t->vehicule->type_vehicule) }} · {{ $t->vehicule->immatriculation }}</dd></div>
                             <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Transporteur</dt><dd class="font-label-lg text-label-lg">{{ $t->transporteur->nom_compagnie ?? 'Transporteur' }}</dd></div>
                             <div>
-                                <dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Passager</dt>
+                                <dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ $vehiculeEntier ? 'Responsable de la réservation' : 'Passager' }}</dt>
                                 <dd class="font-label-lg text-label-lg">{{ $user->name }}</dd>
                                 @if ($user->telephone)<dd class="font-body-sm text-body-sm text-on-surface-variant">+221 {{ \App\Support\Telephone::formater($user->telephone) }}</dd>@endif
                             </div>
-                            <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Siège(s) attribué(s)</dt><dd class="font-label-lg text-label-lg text-primary-container">N° {{ $numeros }}</dd></div>
+                            @if ($vehiculeEntier)
+                                <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Entreprise</dt><dd class="font-label-lg text-label-lg text-primary-container">{{ $reservation->entreprise }}</dd></div>
+                                <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Passagers</dt><dd class="font-label-lg text-label-lg">{{ $reservation->nombre_passagers }} personne(s)</dd></div>
+                                <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Sièges</dt><dd class="font-label-lg text-label-lg">Tout le véhicule ({{ $reservation->nombre_places }})</dd></div>
+                                @if ($reservation->motif_deplacement)
+                                    <div class="col-span-2 sm:col-span-3"><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Motif du déplacement</dt><dd class="font-label-lg text-label-lg">{{ $reservation->motif_deplacement }}</dd></div>
+                                @endif
+                            @else
+                                <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Siège(s) attribué(s)</dt><dd class="font-label-lg text-label-lg text-primary-container">N° {{ $numeros }}</dd></div>
+                            @endif
                             <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Montant réglé</dt><dd class="font-headline-sm text-headline-sm">{{ number_format($reservation->montant_total, 0, ',', ' ') }} FCFA</dd></div>
                         </dl>
                     </div>
@@ -155,18 +174,18 @@
                         <p class="font-body-md text-body-md text-on-surface-variant">Présentez-vous 30 minutes avant le départ avec une pièce d'identité valide et ce QR code sur votre téléphone.</p>
                     </div>
                 </div>
-                    <div class="flex items-start gap-4 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-card">
+                <div class="flex items-start gap-4 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-card">
                     <x-ui.icon class="text-primary-container">event_busy</x-ui.icon>
                     <div>
                         <h2 class="font-headline-sm text-headline-sm">Besoin d'annuler ?</h2>
 
                         @if ($reservation->peutEtreAnnulee())
                             <p class="mt-1 font-body-md text-body-md text-on-surface-variant">
-                                Annulation possible jusqu'à {{ \App\Models\Reservation::DELAI_ANNULATION_HEURES }} heures avant le départ.
+                                Annulation possible jusqu'à {{ $reservation->delaiAnnulationHeures() }} heures avant le départ.
                                 Vous serez remboursé de {{ number_format($reservation->montant_total, 0, ',', ' ') }} FCFA via {{ $moyen }}.
                             </p>
                             <form method="POST" action="{{ route('voyageur.reservations.annuler', $reservation) }}" class="mt-3"
-                                onsubmit="return confirm('Annuler cette réservation ? Le remboursement intégral sera effectué.')">
+                                  onsubmit="return confirm('Annuler cette réservation ? Le remboursement intégral sera effectué.')">
                                 @csrf
                                 <x-ui.button type="submit" variant="danger"><x-ui.icon>event_busy</x-ui.icon> Annuler ma réservation</x-ui.button>
                             </form>
@@ -174,14 +193,14 @@
                             <p class="mt-1 font-body-md text-body-md text-on-surface-variant">Ce voyage a eu lieu : l'annulation n'est plus possible.</p>
                         @else
                             <p class="mt-1 font-body-md text-body-md text-on-surface-variant">
-                                L'annulation n'est plus possible : le départ est dans moins de {{ \App\Models\Reservation::DELAI_ANNULATION_HEURES }} heures.
+                                L'annulation n'est plus possible : le départ est dans moins de {{ $reservation->delaiAnnulationHeures() }} heures.
                             </p>
                         @endif
                     </div>
                 </div>
             </section>
 
-            {{-- ================= ANNULÉE / EXPIRÉE ================= --}}
+        {{-- ================= ANNULÉE / EXPIRÉE ================= --}}
         @else
             @php $rembourse = $reservation->paiement?->statut_paiement === \App\Models\Paiement::STATUT_REMBOURSE; @endphp
 
@@ -191,11 +210,15 @@
 
                 <p class="mt-2 font-body-md text-body-md text-on-surface-variant">
                     @if ($reservation->statut === 'expiree')
-                        Le délai de paiement est dépassé : les sièges ont été libérés.
+                        Le délai de paiement est dépassé : {{ $vehiculeEntier ? 'le véhicule a été libéré.' : 'les sièges ont été libérés.' }}
                     @else
                         Cette réservation a été annulée{{ $reservation->annulee_le ? ' le ' . $reservation->annulee_le->translatedFormat('d F Y à H:i') : '' }}.
                     @endif
                 </p>
+
+                @if ($vehiculeEntier)
+                    <p class="mt-1 font-body-md text-body-md text-on-surface-variant">Véhicule entier · {{ $reservation->entreprise }}</p>
+                @endif
 
                 @if ($reservation->motif_annulation)
                     <p class="mt-1 font-body-md text-body-md text-on-surface-variant">Motif : {{ $reservation->motif_annulation }}</p>

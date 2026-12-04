@@ -31,7 +31,11 @@ class ReservationPourTransporteur extends Notification
         $ligne = "{$trajet->ville_depart} → {$trajet->ville_arrivee}";
 
         return (new MailMessage)
-            ->subject($this->evenement === 'confirmee' ? "Nouvelle réservation : {$ligne}" : "Réservation annulée : {$ligne}")
+            ->subject(match (true) {
+                $this->evenement === 'confirmee' && $reservation->vehicule_entier => "Véhicule entier réservé : {$ligne}",
+                $this->evenement === 'confirmee' => "Nouvelle réservation : {$ligne}",
+                default => "Réservation annulée : {$ligne}",
+    })
             ->markdown('emails.transporteur-reservation', [
                 'nom' => $notifiable->name,
                 'reservation' => $reservation,

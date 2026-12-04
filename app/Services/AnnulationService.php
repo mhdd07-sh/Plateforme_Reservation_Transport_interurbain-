@@ -40,7 +40,7 @@ class AnnulationService
 
             if (! $verrouillee->peutEtreAnnulee()) {
                 throw new AnnulationImpossibleException(
-                    "L'annulation n'est plus possible : le départ est dans moins de " . Reservation::DELAI_ANNULATION_HEURES . ' heures.'
+                "L'annulation n'est plus possible : le départ est dans moins de " . $verrouillee->delaiAnnulationHeures() . ' heures.'
                 );
             }
 

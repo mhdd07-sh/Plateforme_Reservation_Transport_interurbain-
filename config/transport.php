@@ -17,8 +17,8 @@ return [
     | À REMPLACER par vos vraies coordonnées. Laissez vide pour masquer le bloc d'assistance.
     */
     'support' => [
-        'telephone' => '+221 33 800 00 00',
-        'whatsapp' => '221338000000',
+        'telephone' => '+221 33 500 00 00',
+        'whatsapp' => '221335000000',
     ],
 
 ];

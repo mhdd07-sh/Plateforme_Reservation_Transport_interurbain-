@@ -32,6 +32,9 @@ class TrajetRequest extends FormRequest
             'date_depart' => ['required', 'date', 'after_or_equal:today'],
             'heure_depart' => ['required', 'date_format:H:i'],
             'prix_unitaire' => ['required', 'integer', 'min:100', 'max:1000000'],
+            // Réservation du véhicule entier : autorisée ou non, avec un tarif forfaitaire facultatif.
+            'vehicule_entier_autorise' => ['sometimes', 'boolean'],
+            'prix_vehicule_entier' => ['nullable', 'integer', 'min:100', 'max:100000000'],
         ];
     }
 
@@ -73,6 +76,7 @@ class TrajetRequest extends FormRequest
             'date_depart' => 'date de départ',
             'heure_depart' => 'heure de départ',
             'prix_unitaire' => 'prix unitaire',
+            'prix_vehicule_entier' => 'prix du véhicule entier',
         ];
     }
 
@@ -81,6 +85,7 @@ class TrajetRequest extends FormRequest
         return [
             'ville_arrivee.different' => "La ville d'arrivée doit être différente de la ville de départ.",
             'vehicule_id.exists' => "Ce véhicule n'est pas disponible : il ne vous appartient pas ou il est en maintenance.",
+            'prix_vehicule_entier.min' => 'Le prix du véhicule entier doit être d\'au moins 100 FCFA.',
         ];
     }
 }

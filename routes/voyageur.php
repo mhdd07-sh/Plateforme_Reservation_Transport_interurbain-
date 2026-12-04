@@ -4,6 +4,7 @@ use App\Http\Controllers\Voyageur\DashboardController;
 use App\Http\Controllers\Voyageur\PaiementController;
 use App\Http\Controllers\Voyageur\ReservationController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Voyageur\VehiculeEntierController;
 
 Route::middleware(['auth','verified', 'role:voyageur'])
     ->prefix('voyageur')
@@ -17,6 +18,16 @@ Route::middleware(['auth','verified', 'role:voyageur'])
         Route::post('trajets/{trajet}/reserver', [ReservationController::class, 'store'])
             ->middleware('throttle:20,1')
             ->name('reservations.store');
+
+                // Réservation du véhicule entier (voyage de groupe ou d'entreprise)
+        Route::get('trajets/{trajet}/vehicule-entier', [VehiculeEntierController::class, 'create'])
+            ->whereNumber('trajet')
+            ->name('vehicule-entier.create');
+        Route::post('trajets/{trajet}/vehicule-entier', [VehiculeEntierController::class, 'store'])
+            ->whereNumber('trajet')
+            ->middleware('throttle:10,1')
+            ->name('vehicule-entier.store');
+            
 
         Route::post('reservations/{reservation}/abandonner', [ReservationController::class, 'abandonner'])
             ->name('reservations.abandonner');

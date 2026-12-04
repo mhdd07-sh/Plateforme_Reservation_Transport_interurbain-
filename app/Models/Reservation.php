@@ -24,11 +24,18 @@ class Reservation extends Model
     /** Annulation possible seulement si le départ est dans plus de N heures. */
     public const DELAI_ANNULATION_HEURES = 24;
 
+    /** Délai plus long pour un véhicule entier : le transporteur doit pouvoir le revendre. */
+    public const DELAI_ANNULATION_VEHICULE_ENTIER_HEURES = 48;
+
     protected $fillable = [
         'reference',
         'user_id',
         'trajet_id',
         'nombre_places',
+        'vehicule_entier',
+        'entreprise',
+        'nombre_passagers',
+        'motif_deplacement',
         'montant_total',
         'operateur_paiement',
         'statut',
@@ -41,6 +48,8 @@ class Reservation extends Model
         'expire_at' => 'datetime',
         'annulee_le' => 'datetime',
         'nombre_places' => 'integer',
+        'nombre_passagers' => 'integer',
+        'vehicule_entier' => 'boolean',
         'montant_total' => 'integer',
     ];
 
@@ -129,7 +138,9 @@ class Reservation extends Model
 
     public function calculerMontant(): int
     {
-        return $this->nombre_places * $this->trajet->prix_unitaire;
+        return $this->vehicule_entier
+            ? $this->trajet->prixVehiculeEntier()
+            : $this->nombre_places * $this->trajet->prix_unitaire;
     }
 
     public function confirmer(): void
@@ -140,7 +151,7 @@ class Reservation extends Model
         ]);
     }
 
-     /** Annule la réservation et libère ses sièges (le remboursement est géré par AnnulationService). */
+    /** Annule la réservation et libère ses sièges (le remboursement est géré par AnnulationService). */
     public function annuler(?string $motif = null): void
     {
         DB::transaction(function () use ($motif) {
@@ -166,14 +177,30 @@ class Reservation extends Model
         return $this->statut === self::STATUT_CONFIRMEE;
     }
 
-    /** Annulable : confirmée et départ dans plus de DELAI_ANNULATION_HEURES heures. */
+    /** Réservation du véhicule entier (voyage de groupe ou d'entreprise). */
+    public function estVehiculeEntier(): bool
+    {
+        return (bool) $this->vehicule_entier;
+    }
+
+    /** Annulation gratuite jusqu'à N heures avant le départ (plus long pour un véhicule entier). */
+    public function delaiAnnulationHeures(): int
+    {
+        return $this->estVehiculeEntier()
+            ? self::DELAI_ANNULATION_VEHICULE_ENTIER_HEURES
+            : self::DELAI_ANNULATION_HEURES;
+    }
+
+    /** Annulable : confirmée et départ dans plus de delaiAnnulationHeures() heures. */
     public function peutEtreAnnulee(): bool
     {
         return $this->estConfirmee()
-            && $this->trajet->depart_le->gt(now()->addHours(self::DELAI_ANNULATION_HEURES));
+            && $this->trajet->depart_le->gt(now()->addHours($this->delaiAnnulationHeures()));
     }
 
-        /** Statut affiché au voyageur : une réservation confirmée dont le départ est passé est « terminée ». */
+    // --- Affichage -------------------------------------------------------
+
+    /** Statut affiché au voyageur : une réservation confirmée dont le départ est passé est « terminée ». */
     public function statutAffiche(): string
     {
         if ($this->statut === self::STATUT_CONFIRMEE && $this->trajet->depart_le->isPast()) {

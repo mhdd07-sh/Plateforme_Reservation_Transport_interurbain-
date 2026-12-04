@@ -18,7 +18,14 @@ Bonjour {{ $nom }},
 **Départ :** {{ $trajet->date_depart->translatedFormat('l d F Y') }} à {{ substr($trajet->heure_depart, 0, 5) }}<br>
 @if ($evenement === 'confirmee')
 **Passager :** {{ $passager->name }}@if ($passager->telephone) (+221 {{ \App\Support\Telephone::formater($passager->telephone) }})@endif<br>
+@if ($reservation->vehicule_entier)
+**Réservation :** véhicule entier, {{ $reservation->entreprise }} ({{ $reservation->nombre_passagers }} passager(s))<br>
+@if ($reservation->motif_deplacement)
+**Motif du déplacement :** {{ $reservation->motif_deplacement }}<br>
+@endif
+@else
 **Siège(s) :** {{ $sieges }}<br>
+@endif
 **Montant réglé par le voyageur :** {{ number_format($reservation->montant_total, 0, ',', ' ') }} FCFA ({{ $moyen }})<br>
 @else
 **Places libérées :** {{ $reservation->nombre_places }}<br>

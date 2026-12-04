@@ -81,6 +81,11 @@
             <div class="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-card">
                 <div class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Tarif par place</div>
                 <div class="mt-1 font-headline-sm text-headline-sm text-primary-container">{{ number_format($trajet->prix_unitaire, 0, ',', ' ') }} FCFA</div>
+
+                <div class="font-body-sm text-body-sm text-on-surface-variant">
+                    Véhicule entier :
+                    {{ $trajet->vehicule_entier_autorise ? number_format($trajet->prixVehiculeEntier(), 0, ',', ' ') . ' FCFA' : 'non proposé' }}
+                </div>
             </div>
             <div class="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-card">
                 <div class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Remplissage</div>
@@ -114,9 +119,17 @@
                                     @if ($r->user->telephone)
                                         <div class="font-body-sm text-body-sm text-on-surface-variant">+221 {{ \App\Support\Telephone::formater($r->user->telephone) }}</div>
                                     @endif
+                                    @if ($r->vehicule_entier)
+                                        <div class="mt-1 font-body-sm text-body-sm text-primary-container">
+                                            {{ $r->entreprise }} · {{ $r->nombre_passagers }} passager(s)
+                                        </div>
+                                        @if ($r->motif_deplacement)
+                                            <div class="font-body-sm text-body-sm text-on-surface-variant">{{ $r->motif_deplacement }}</div>
+                                        @endif
+                                    @endif
                                 </td>
                                 <td class="px-4 py-4 font-label-lg text-label-lg text-primary-container">{{ $r->reference }}</td>
-                                <td class="px-4 py-4">{{ $r->sieges->pluck('numero')->sort()->implode(', ') ?: '—' }}</td>
+                                <td class="px-4 py-4">{{ $r->vehicule_entier ? 'Véhicule entier' : ($r->sieges->pluck('numero')->sort()->implode(', ') ?: '—') }}</td>
                                 <td class="whitespace-nowrap px-4 py-4">{{ number_format($r->montant_total, 0, ',', ' ') }} FCFA</td>
                                 <td class="px-4 py-4"><x-ui.badge :tone="$r->toneStatut()">{{ $r->libelleStatut() }}</x-ui.badge></td>
                             </tr>
