@@ -7,6 +7,7 @@
     $moyen = \App\Models\Paiement::libelleMoyen($reservation->operateur_paiement);
     $messageWa = config('app.name') . " : mon billet {$t->ville_depart} → {$t->ville_arrivee}, le "
         . $t->date_depart->format('d/m/Y') . ' à ' . substr($t->heure_depart, 0, 5)
+        . ($t->lieu_depart ? ", rendez-vous : {$t->lieu_depart}" : '')
         . ". Référence : {$reservation->reference}";
 @endphp
 
@@ -28,6 +29,9 @@
                     </div>
                     <dl class="grid grid-cols-1 gap-4 font-body-md text-body-md sm:grid-cols-2">
                         <div><dt class="text-on-surface-variant">Départ</dt><dd class="font-label-lg text-label-lg">{{ $t->date_depart->translatedFormat('l d F Y') }} à {{ substr($t->heure_depart, 0, 5) }}</dd></div>
+                        @if ($t->lieu_depart)
+                            <div><dt class="text-on-surface-variant">Lieu de départ</dt><dd class="font-label-lg text-label-lg">{{ $t->lieu_depart }}</dd></div>
+                        @endif
                         <div><dt class="text-on-surface-variant">Transporteur</dt><dd class="font-label-lg text-label-lg">{{ $t->transporteur->nom_compagnie ?? 'Transporteur' }}</dd></div>
                         <div><dt class="text-on-surface-variant">{{ $vehiculeEntier ? 'Réservation' : 'Siège(s)' }}</dt><dd class="font-label-lg text-label-lg">{{ $siegesLibelle }}</dd></div>
                         @if ($vehiculeEntier)
@@ -126,6 +130,14 @@
                             <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Date du voyage</dt><dd class="font-label-lg text-label-lg">{{ $t->date_depart->translatedFormat('l d F Y') }}</dd></div>
                             <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Départ</dt><dd class="font-label-lg text-label-lg">{{ substr($t->heure_depart, 0, 5) }}</dd></div>
                             <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Véhicule</dt><dd class="font-label-lg text-label-lg">{{ ucfirst($t->vehicule->type_vehicule) }} · {{ $t->vehicule->immatriculation }}</dd></div>
+                            @if ($t->lieu_depart)
+                                <div class="col-span-2 sm:col-span-3">
+                                    <dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Lieu de départ</dt>
+                                    <dd class="inline-flex items-center gap-1 font-label-lg text-label-lg text-primary-container">
+                                        <x-ui.icon>location_on</x-ui.icon> {{ $t->lieu_depart }}
+                                    </dd>
+                                </div>
+                            @endif
                             <div><dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">Transporteur</dt><dd class="font-label-lg text-label-lg">{{ $t->transporteur->nom_compagnie ?? 'Transporteur' }}</dd></div>
                             <div>
                                 <dt class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ $vehiculeEntier ? 'Responsable de la réservation' : 'Passager' }}</dt>

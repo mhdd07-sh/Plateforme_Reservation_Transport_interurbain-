@@ -118,6 +118,11 @@
                             <div>
                                 <div class="font-headline-md text-headline-md">{{ substr($trajet->heure_depart, 0, 5) }}</div>
                                 <div class="font-label-lg text-label-lg">{{ $trajet->ville_depart }}</div>
+
+                                @if ($trajet->lieu_depart)
+                                    <div class="max-w-[200px] truncate font-body-sm text-body-sm text-on-surface-variant" title="{{ $trajet->lieu_depart }}">{{ $trajet->lieu_depart }}</div>
+                                @endif
+
                             </div>
                             <div class="flex flex-1 items-center gap-2 text-outline">
                                 <span class="h-2 w-2 rounded-full bg-primary-container"></span>

@@ -79,6 +79,11 @@
                     <div class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
                         {{ $trajet->date_depart->translatedFormat('l d F Y') }} · Départ {{ substr($trajet->heure_depart, 0, 5) }}
                     </div>
+
+                    @if ($trajet->lieu_depart)
+                        <div class="font-body-sm text-body-sm text-on-surface-variant">Rendez-vous : {{ $trajet->lieu_depart }}</div>
+                    @endif
+
                     <div class="font-body-sm text-body-sm text-on-surface-variant">
                         {{ $compagnie }} · {{ ucfirst($vehicule->type_vehicule) }} · {{ $vehicule->capacite }} places
                     </div>

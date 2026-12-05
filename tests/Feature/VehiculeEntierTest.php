@@ -300,6 +300,7 @@ class VehiculeEntierTest extends TestCase
         $base = [
             'vehicule_id' => $vehicule->id,
             'ville_depart' => 'Dakar',
+            'lieu_depart' => 'Gare routière des Baux Maraîchers',
             'ville_arrivee' => 'Saint-Louis',
             'date_depart' => now()->addDays(2)->toDateString(),
             'prix_unitaire' => 4000,

@@ -21,6 +21,7 @@ class TrajetFactory extends Factory
             // Le transporteur du trajet est celui du véhicule choisi.
             'transporteur_id' => fn (array $attributes) => Vehicule::find($attributes['vehicule_id'])->transporteur_id,
             'ville_depart' => $depart,
+            'lieu_depart' => 'Point de départ : ' . $depart,
             'ville_arrivee' => $arrivee,
             'date_depart' => now()->addDays(fake()->numberBetween(1, 14))->toDateString(),
             'heure_depart' => fake()->randomElement(['06:00:00', '08:30:00', '10:00:00', '14:00:00', '16:30:00']),

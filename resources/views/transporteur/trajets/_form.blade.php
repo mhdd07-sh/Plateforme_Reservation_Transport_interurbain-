@@ -29,6 +29,17 @@
         <x-input-error :messages="$errors->get('ville_arrivee')" class="mt-2" />
     </div>
 
+
+        <div class="sm:col-span-2">
+        <x-input-label for="lieu_depart" value="Lieu de départ (rendez-vous des voyageurs)" />
+        <x-text-input id="lieu_depart" name="lieu_depart" type="text" maxlength="150" class="mt-1"
+            :value="old('lieu_depart', $trajet->lieu_depart)" placeholder="Ex : Gare routière des Baux Maraîchers, Dakar" required />
+        <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+            Gare routière, adresse ou point de rendez-vous où les voyageurs doivent se présenter.
+        </p>
+        <x-input-error :messages="$errors->get('lieu_depart')" class="mt-2" />
+    </div>
+
     <div>
         <x-input-label for="date_depart" value="Date de départ" />
         <x-text-input id="date_depart" name="date_depart" type="date" min="{{ now()->toDateString() }}" class="mt-1"
@@ -52,7 +63,7 @@
 
         <div>
         <x-input-label for="prix_vehicule_entier" value="Prix du véhicule entier (FCFA), facultatif" />
-        <x-text-input id="prix_vehicule_entier" name="prix_vehicule_entier" type="number" min="100" step="500" class="mt-1"
+        <x-text-input id="prix_vehicule_entier" name="prix_vehicule_entier" type="number" min="100" step="1" class="mt-1"
             :value="old('prix_vehicule_entier', $trajet->prix_vehicule_entier)" placeholder="Vide : prix par place × capacité" />
         <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
             Tarif forfaitaire pour une entreprise ou un groupe qui réserve tout le véhicule.

@@ -28,6 +28,7 @@ class TrajetRequest extends FormRequest
                     ->where('statut', Vehicule::STATUT_ACTIF),
             ],
             'ville_depart' => ['required', 'string', 'max:80'],
+            'lieu_depart' => ['required', 'string', 'min:3', 'max:150'],
             'ville_arrivee' => ['required', 'string', 'max:80', 'different:ville_depart'],
             'date_depart' => ['required', 'date', 'after_or_equal:today'],
             'heure_depart' => ['required', 'date_format:H:i'],
@@ -72,6 +73,7 @@ class TrajetRequest extends FormRequest
         return [
             'vehicule_id' => 'véhicule',
             'ville_depart' => 'ville de départ',
+            'lieu_depart' => 'lieu de départ',
             'ville_arrivee' => "ville d'arrivée",
             'date_depart' => 'date de départ',
             'heure_depart' => 'heure de départ',
@@ -86,6 +88,8 @@ class TrajetRequest extends FormRequest
             'ville_arrivee.different' => "La ville d'arrivée doit être différente de la ville de départ.",
             'vehicule_id.exists' => "Ce véhicule n'est pas disponible : il ne vous appartient pas ou il est en maintenance.",
             'prix_vehicule_entier.min' => 'Le prix du véhicule entier doit être d\'au moins 100 FCFA.',
+            'lieu_depart.required' => 'Indiquez le lieu de départ : gare routière, adresse ou point de rendez-vous.',
+            'lieu_depart.min' => 'Le lieu de départ est trop court.',
         ];
     }
 }

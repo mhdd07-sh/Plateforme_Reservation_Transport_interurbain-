@@ -9,7 +9,7 @@
         </a>
 
         <x-page-header :titre="$trajet->ville_depart . ' → ' . $trajet->ville_arrivee"
-            :soustitre="$trajet->date_depart->translatedFormat('l d F Y') . ' à ' . substr($trajet->heure_depart, 0, 5)"
+            :soustitre="$trajet->date_depart->translatedFormat('l d F Y') . ' à ' . substr($trajet->heure_depart, 0, 5) . ($trajet->lieu_depart ? ' · ' . $trajet->lieu_depart : '')"
             surtitre="Détail du trajet">
             <x-ui.badge :tone="$trajet->toneStatut()">{{ $trajet->libelleStatut() }}</x-ui.badge>
 

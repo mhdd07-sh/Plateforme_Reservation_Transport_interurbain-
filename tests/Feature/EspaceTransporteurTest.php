@@ -37,6 +37,7 @@ class EspaceTransporteurTest extends TestCase
         return array_merge([
             'vehicule_id' => $vehiculeId,
             'ville_depart' => 'Dakar',
+            'lieu_depart' => 'Gare routière des Baux Maraîchers',
             'ville_arrivee' => 'Thiès',
             'date_depart' => now()->addDay()->toDateString(),
             'heure_depart' => '09:00',

@@ -49,6 +49,9 @@
                     <div>
                         <div class="font-label-sm text-label-sm uppercase text-on-surface-variant">Date du trajet</div>
                         <div class="font-label-lg text-label-lg">{{ $trajet->date_depart->translatedFormat('l d F Y') }}</div>
+                        @if ($trajet->lieu_depart)
+                            <div class="font-body-sm text-body-sm text-on-surface-variant">Rendez-vous : {{ $trajet->lieu_depart }}</div>
+                        @endif
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
@@ -65,6 +68,15 @@
                         <div class="font-label-lg text-label-lg">{{ number_format($trajet->prix_unitaire, 0, ',', ' ') }} FCFA</div>
                     </div>
                 </div>
+                                    @if ($trajet->lieu_depart)
+                        <div class="flex items-center gap-3 sm:col-span-3">
+                            <x-ui.icon class="text-primary-container">location_on</x-ui.icon>
+                            <div>
+                                <div class="font-label-sm text-label-sm uppercase text-on-surface-variant">Lieu de départ (rendez-vous)</div>
+                                <div class="font-label-lg text-label-lg">{{ $trajet->lieu_depart }}</div>
+                            </div>
+                        </div>
+                    @endif
             </div>
         </section>
 

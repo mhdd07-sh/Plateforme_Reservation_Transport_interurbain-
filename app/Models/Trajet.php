@@ -25,6 +25,7 @@ class Trajet extends Model
         'transporteur_id',
         'vehicule_id',
         'ville_depart',
+        'lieu_depart',
         'ville_arrivee',
         'date_depart',
         'heure_depart',

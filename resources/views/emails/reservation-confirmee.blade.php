@@ -8,6 +8,9 @@ Votre paiement a bien été reçu : votre réservation **{{ $reservation->refere
 <x-mail::panel>
 **Trajet :** {{ $trajet->ville_depart }} → {{ $trajet->ville_arrivee }}<br>
 **Départ :** {{ $trajet->date_depart->translatedFormat('l d F Y') }} à {{ substr($trajet->heure_depart, 0, 5) }}<br>
+@if ($trajet->lieu_depart)
+**Lieu de départ :** {{ $trajet->lieu_depart }}<br>
+@endif
 **Transporteur :** {{ $compagnie }}<br>
 @if ($reservation->vehicule_entier)
 **Réservation :** véhicule entier ({{ $reservation->nombre_places }} places)<br>
