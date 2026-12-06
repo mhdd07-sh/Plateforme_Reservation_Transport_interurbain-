@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     $middleware->alias([
         'role' => \App\Http\Middleware\RoleMiddleware::class,
         'transporteur.valide' => \App\Http\Middleware\TransporteurValide::class,
+        'verified' => \App\Http\Middleware\EmailVerifie::class,
     ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
